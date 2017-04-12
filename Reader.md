@@ -15,7 +15,7 @@
 |header|bool|Whether the first row contains column names. Defaults to: `true`|
 |quote|string|The quote character. Defaults to double quote: `"`|
 
-## Usage
+## Iterator Usage
 
 `\Ork\Csv\Reader` is implemented as an iterator, so usage is quite simple.
 
@@ -36,18 +36,28 @@ $csv = new \Ork\Csv\Reader([
     'header' => false,
 ]);
 foreach ($csv as $row) {
-    echo "The first column is: " . $id[0] . "\n";
+    print_r($row);
 }
 ```
 
 Will output:
 
 ```
-The first column is: one
-The first column is: four
+Array
+(
+    [0] => one
+    [1] => two
+    [2] => three
+)
+Array
+(
+    [0] => four
+    [1] => five
+    [2] => six
+)
 ```
 
-## With Header Row
+### With Header Row
 
 If the file has headers, each iteration of the object will yield an associative array where the keys are taken from the header row. Consider a CSV file containing:
 
@@ -57,12 +67,128 @@ id|name|description
 2|bar|Something to bar with.
 ```
 
+The following code:
+
 ```php
 $csv = new \Ork\Csv\Reader([
     'file' => 'path/to/file',
     'delimiter' => '|',
 ]);
 foreach ($csv as $row) {
-    echo "ID is: " . $row['id'] . "\n";
+    print_r($row);
 }
+```
+
+Will output:
+
+```
+Array
+(
+    [id] => 1
+    [name] => foo
+    [description] => Something to foo with.
+)
+Array
+(
+    [id] => 2
+    [name] => bar
+    [description] => Something to bar with.
+)
+```
+
+## Fetching a Single Column
+
+You may also iterate over the values for just one column. If the file does not have a header row, the column parameter should be the zero-indexed column number. (This is zero-indexed to ensure that values referenced in this manner match those referenced by the array index in the full-row technique.) If the file does have a header row, the column parameter should be the name of the column.
+
+```php
+$csv = new \Ork\Csv\Reader([
+    'file' => 'path/to/file',
+    'header' => false,
+]);
+foreach ($csv->getColumn(0) as $value) {
+    // $value contains the value from the zeroth column.
+}
+```
+
+```php
+$csv = new \Ork\Csv\Reader([
+    'file' => 'path/to/file',
+    'header' => true,
+]);
+foreach ($csv->getColumn('name') as $value) {
+    // $value contains the value from the column identified by the "name" header row.
+}
+```
+
+## Current Line Number
+
+The current line number is available via the `getLineNumber()` method. Note this is one-indexed and includes the header line, if any. Thus, the first iteration of a file with a header row will yield a line number of 2.
+
+## Array Casting
+
+The entire file may be cast to an array via the `toArray()` method. A file without a header row will be cast to an indexed array of indexed arrays. A file with a header row will be cast to an indexed array of associative arrays. Note that this loads the entire file into memory in one big hunk.
+
+## Callbacks
+
+Callback filters may be defined to post-process fields. After reading each row, the list of callbacks will be processed in the order defined. Consider a CSV file containing:
+
+```csv
+id|name|description
+1|foo|Something to foo with.
+2|bar|Something to bar with.
+```
+
+The following code:
+
+```php
+$csv = new \Ork\Csv\Reader([
+	'callbacks' => [
+		'name' => 'strtoupper',
+	],
+	'delimiter' => '|',
+	'header' => true,
+]);
+foreach ($csv as $row) {
+	echo $row['name'] . "\n";
+}
+```
+
+Will output:
+
+```
+FOO
+BAR
+```
+
+Callbacks are specified in the standard PHP fashion -- as the string name of a function, or an array of object and method name. Multiple callbacks may be specified as an array.
+
+```php
+$csv = new \Ork\Csv\Reader([
+	'callbacks' => [
+		'field1' => 'strtolower',
+                'field2' => 'Obj::method',
+                'field3' => ['strtolower', 'Obj::method', [new Obj(), 'method']],
+	],
+]);
+```
+
+Note that if you use the `[$obj, $method]` format and you only have one filter, you'll need to specify it as an embedded array so that it's not interpreted as `$obj` then `$method`.
+
+```php
+$csv = new \Ork\Csv\Reader([
+	'callbacks' => [
+		'field1' => [[new Obj(), 'method']],
+	],
+]);
+```
+
+If the callback key starts with a slash `/` then it will be interpreted as a regex and applied to all columns that match.
+
+```php
+$csv = new \Ork\Csv\Reader([
+	'callbacks' => [
+		'/^foo_/i' => [[new Obj(), 'method']],
+                '/./' => [[new Obj(), 'method']],
+	],
+]);
 ```
