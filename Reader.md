@@ -32,7 +32,7 @@ The following code:
 
 ```php
 $csv = new \Ork\Csv\Reader([
-    'file' => 'path/to/file',
+    'file' => '/path/to/file',
     'header' => false,
 ]);
 foreach ($csv as $row) {
@@ -71,7 +71,7 @@ The following code:
 
 ```php
 $csv = new \Ork\Csv\Reader([
-    'file' => 'path/to/file',
+    'file' => '/path/to/file',
     'delimiter' => '|',
 ]);
 foreach ($csv as $row) {
@@ -102,7 +102,7 @@ You may also iterate over the values for just one column. If the file does not h
 
 ```php
 $csv = new \Ork\Csv\Reader([
-    'file' => 'path/to/file',
+    'file' => '/path/to/file',
     'header' => false,
 ]);
 foreach ($csv->getColumn(0) as $value) {
@@ -112,7 +112,7 @@ foreach ($csv->getColumn(0) as $value) {
 
 ```php
 $csv = new \Ork\Csv\Reader([
-    'file' => 'path/to/file',
+    'file' => '/path/to/file',
     'header' => true,
 ]);
 foreach ($csv->getColumn('name') as $value) {
